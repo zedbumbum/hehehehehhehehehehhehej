@@ -1,80 +1,124 @@
 import tkinter as tk
-import random
 
-SIZE = 80
-ROWS = 4
-COLS = 4
+def load_map(map1):
+    with open(map1, 'r') as f:
+        lines = f.readlines()
+    lines = [ line.strip() for line in lines]
+    return lines
 
-WIDTH= COLS * SIZE
-HEIGHT = ROWS * SIZE
+
+MAP = load_map("maps/map1.txt")
+if len(MAP) == 0:
+    raise ValueError("Map is empty")
+
+width = len(MAP[0])
+for line in MAP:
+    if len(line) != width:
+        raise ValueError("All lines must have the same width")
+if len(line) != width:
+    raise ValueError("Map is not rectangular")
+allowed = set("#.P")
+for r in range(len(MAP)):
+    for c in range(len(MAP[0])):
+        ch = MAP[r][c]
+        if ch not in allowed:
+            raise ValueError(f"Bad char{ch} at ({r}, {c})")
+        
+p_count = 0
+for r in range(len(MAP)):
+    for c in range(len(MAP[0])):
+        if MAP[r][c] == "P":
+            p_count += 1
+if p_count != 1:
+    raise ValueError("There must be exactly one P in the map")
+
+TILE = 50
+ROWS = len(MAP)
+COLS = len(MAP[0])
+
+
+W = COLS * TILE
+H = ROWS * TILE
+
+print (W, H)
 
 root = tk.Tk()
-root.title("15 Puzzle")
+root.title("Me tryna get out of prison")
 
-canvas = tk.Canvas(root, width=WIDTH, height=HEIGHT, bg="white")
+canvas = tk.Canvas(root, width=W, height=H)
 canvas.pack()
 
-board = [
-    [1, 2, 3, 4],
-    [5, 6, 7, 8],
-    [9, 10, 11, 12],
-    [13, 14 , 0,15],
-]
+player_r = 0
+player_c = 0
+
+for r in range(ROWS):
+    for c in range(COLS):
+        if MAP[r][c] == 'P':
+            player_r = r
+            player_c = c
 
 
-def draw_board():
+def draw_tile(r, c, ch):
+    
+    x1 = c * TILE
+    y1 = r * TILE
+    x2 = x1 + TILE
+    y2 = y1 + TILE
+
+    if ch == "#":
+        color = "grey"
+    else:
+        color = "white"
+    canvas.create_rectangle(x1, y1, x2, y2, fill=color, outline="black")
+
+def draw_player(r, c):
+    x1 = c * TILE
+    y1 = r * TILE
+    x2 = x1 + TILE
+    y2 = y1 + TILE
+    canvas.create_oval(x1+8, y1+8, x2-8, y2-8,
+                       fill="orange", outline="")
+
+def draw_world():
     canvas.delete("all")
     for r in range(ROWS):
-        for c in range(COLS):
-            draw_title(r, c)
-draw_board()
+        for c in range (COLS):
+            print(r, c, MAP[r][c], end="|")
+            draw_tile(r, c, MAP[r][c])
+        print()
+
+    draw_player(player_r, player_c)
 
 
-def draw_title(r,c):
-    x1 = c* SIZE
-    y1 = r * SIZE
-    x2 = x1 + SIZE
-    y2 = y1 + SIZE
 
-    value = board[r][c]
+def try_move(dr, dc):
+    global player_r, player_c
+    nr = player_r + dr
+    nc = player_c + dc
 
-    if value == 0:
-        canvas.create_rectangle(x1, y1, x2, y2, fill="lightgray", outline="grey")
-        return
-    canvas.create_rectangle(x1, y1, x2, y2, fill="skyblue", outline="grey")
-
-    canvas.create_text(x1, y2, text=str(value), font=("Arial", 24))
-def find_empty():
-    for r in range(ROWS):
-        for c in range(COLS):
-            if board[r][c] == 0:
-                return r, c
-
-def is_adjacent(r1, c1, r2, c2):
-    return abs (r1 - r2) + abs(c1 - c2)
-
-def click(event):
-    c = event.x // SIZE
-    r = event.y // SIZE
-
-    if not (0 <= r < ROWS and 0<= c < COLS):
+    if not ( 0 <= nr < ROWS and 0 <= nc < COLS):
         return
 
-    er, ec = find_empty()
-    if is_adjacent(r, c, er, ec):
-        board[er][ec] = board[r][c]
-        board[r][c] = 0
-        draw_board()
-def shuffle():
-    for _ in range(100):
-        er, ec = find_empty()
-        moves = []
-        for dr, dc in [(1,0), (-1,0), (0, 1), (0.-1)]:
-            nr = er + dr
-            nc = ec + dc
-            if 0 <= nr < ROWS and 0 <= nc < COLS:
-                moves.append((nr, nc))
+    if MAP[nr][nc] == "#":
+        return
+    player_r = nr
+    player_c = nc
+    draw_world()
 
 
+def on_key(event):
+    if event.keysym == "Up":
+        try_move(-1, 0)
+    elif event.keysym == "Down":
+        try_move(1, 0)
+    elif event.keysym == "Left":
+        try_move(0, -1)
+    elif event.keysym == "Right":
+        try_move(0, 1)
+
+
+root.bind("<Key>", on_key)
+
+draw_world()
 
 root.mainloop()
